@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/*
+  Dark, flat and two weights (400 and 500). Hierarchy comes from size and tone.
+  canvas < pane < raised < active are the desktop app's own tones. Purple is the one colour beside them.
+*/
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-aspekta), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #09090b;
+  --color-pane: #111113;
+  --color-raised: #18181b;
+  --color-hover: #1f1f23;
+  --color-active: #28282d;
+  --color-line: #222226;
+
+  --color-fg: #ededef;
+  --color-fg-2: #a1a1aa;
+  --color-fg-3: #7f7f89;
+
+  --color-purple: #7a3ff2;
+  --color-purple-deep: #6730d6;
+  --color-purple-mid: #a57cff;
+  --color-purple-light: #d3c0ff;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-padding-top: 96px;
+  }
+  body {
+    @apply bg-canvas font-sans text-fg antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-medium;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-purple);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-purple-mid);
+    outline-offset: 2px;
+  }
+}
+
+/* Something new on screen: a message, a card, a row. */
+@utility enter {
+  animation: enter 480ms var(--ease-out) both;
+}
+/* A new line in a list that grows: it makes its own room, so what is above moves up smoothly. */
+@utility unfold {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: unfold 520ms var(--ease-out) both;
+}
+/* A value that is replaced in place. */
+@utility swap {
+  animation: swap 360ms var(--ease-out) both;
+}
+/* One word of an agent's answer; the delay is set per word. */
+@utility word {
+  animation: word 260ms ease both;
+}
+@utility pulse-once {
+  animation: pulse-once 620ms var(--ease-out);
+}
+/* The light that runs along a wire. `pathLength` is 1 on every wire. */
+@utility signal {
+  stroke-dasharray: 0.28 1.28;
+  animation: signal 820ms var(--ease-in-out) both;
+}
+@utility caret {
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    grid-template-rows: 0fr;
+  }
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
+@keyframes word {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pulse-once {
+  35% {
+    transform: scale(1.08);
+  }
+}
+@keyframes signal {
+  from {
+    stroke-dashoffset: 0.28;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .unfold,
+  .swap,
+  .word,
+  .pulse-once,
+  .signal,
+  .caret {
+    animation: none;
+  }
+}
