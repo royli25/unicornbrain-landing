@@ -1,19 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Logo } from "../Logo";
-import { PixelField } from "../PixelField";
-import { BrainMark, Caret, elbow, Said, Streamed, Typed, Who } from "./parts";
+import { PixelAgent } from "../PixelAgent";
+import { BrainMark, Caret, Said, Streamed, Typed, Who } from "./parts";
 import { useScene } from "./useScene";
 
 /*
- * The whole idea in one picture: someone decides something in their session, it goes to the brain, and a moment later
- * everyone else's agent acts on it. Each round someone else decides. The sessions keep their history, so the loop has
- * no seam.
+ * The whole idea in one window: someone decides something in their session, the decision is carried up to the brain, and
+ * from there down into everyone else's session, where their agent acts on it. Each round someone else decides. The
+ * sessions keep their history, so the loop has no seam.
  */
 
 type Person = "maya" | "dan" | "priya";
-
+const ALL: Person[] = ["maya", "dan", "priya"];
 const PEOPLE: Record<Person, { name: string; about: string }> = {
   maya: { name: "Maya", about: "Billing" },
   dan: { name: "Dan", about: "Web app" },
@@ -31,24 +31,24 @@ const ROUNDS: Round[] = [
   {
     from: "maya",
     says: "Decision: refunds go out within 24 hours.",
-    fact: "Refunds go out within 24 hours",
+    fact: "Refunds go out in 24 hours",
     does: { dan: "Updated the refund page to say 24 hours.", priya: "Fixed the timing in 3 open replies." },
   },
   {
     from: "dan",
     says: "Decision: the free plan ends on Friday.",
     fact: "The free plan ends on Friday",
-    does: { maya: "New free signups now stop on Friday. Current accounts keep access until their period ends.", priya: "Drafted a note to free plan customers." },
+    does: { maya: "New free signups now stop on Friday.", priya: "Drafted a note to free plan customers." },
   },
   {
     from: "priya",
-    says: "Decision: enterprise deals get a shared channel.",
-    fact: "Enterprise deals get a shared channel",
-    does: { maya: "Added a shared channel to the enterprise plan, so it’s set up with the first invoice.", dan: "Added it to the pricing page." },
+    says: "Decision: big deals get a shared channel.",
+    fact: "Big deals get a channel",
+    does: { maya: "Added the channel to the enterprise plan.", dan: "Added it to the pricing page." },
   },
 ];
-/** On a phone only two sessions fit. */
-const PHONE_ROUNDS = ROUNDS.slice(0, 2);
+/** On a small screen only two sessions fit. */
+const SMALL_ROUNDS = ROUNDS.slice(0, 2);
 
 const TYPE = 0;
 const SEND = 1;
@@ -58,65 +58,180 @@ const SHARE = 4;
 const LAND = 5;
 const ACT = 6;
 const ACT_2 = 7;
-const DURATIONS = [2300, 550, 780, 420, 800, 650, 900, 3000];
+const DURATIONS = [2300, 600, 760, 520, 760, 420, 950, 3000];
 const STILL = DURATIONS.length * 3 - 1;
+
+/** The line a decision travels as, in the sessions and in the air: one line, this high. */
+const LINE = 40;
+/** From the top of a session's message box up to the top of its newest line. */
+const SLOT = LINE + 14;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function HeroScene() {
   const { ref, n, step, cycle, playing } = useScene(DURATIONS, STILL, { rewind: false });
-  const [phone, setPhone] = useState(false);
+  const [small, setSmall] = useState(false);
   useEffect(() => {
-    const q = window.matchMedia("(max-width: 767px)");
-    const update = () => setPhone(q.matches);
+    const q = window.matchMedia("(max-width: 1023px)");
+    const update = () => setSmall(q.matches);
     update();
     q.addEventListener("change", update);
     return () => q.removeEventListener("change", update);
   }, []);
 
-  const rounds = phone ? PHONE_ROUNDS : ROUNDS;
+  const rounds = small ? SMALL_ROUNDS : ROUNDS;
   const round = rounds[cycle % rounds.length];
-  const learned = cycle + (step >= LEARN ? 1 : 0);
+  const before = rounds[(cycle + rounds.length - 1) % rounds.length];
+  const knows = step >= LEARN;
+  const learned = cycle + (knows ? 1 : 0);
+  const moving = n > STILL;
 
-  const hub = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const maya = useRef<HTMLDivElement>(null);
   const dan = useRef<HTMLDivElement>(null);
   const priya = useRef<HTMLDivElement>(null);
+  const spots = useSpots(main, bar, { maya, dan, priya });
 
-  const session = (who: Person) => ({ who, rounds, cycle, step, moving: n > STILL, playing });
+  const others = (small ? ALL.slice(0, 2) : ALL).filter((p) => p !== round.from);
+  const session = (who: Person) => ({ who, rounds, cycle, step, moving, playing });
 
   return (
     <div
       ref={ref}
       role="img"
-      aria-label="Maya decides something in her session. Unicorn Brain saves it, and Dan’s and Priya’s agents act on it right away."
-      className="relative isolate overflow-hidden rounded-xl border border-line bg-pane"
+      aria-label="Three people’s sessions in Unicorn Brain. One of them decides something, the brain saves it, and the other two agents act on it right away."
+      className="overflow-hidden rounded-t-xl border border-b-0 border-line-strong bg-canvas shadow-float"
     >
-      <PixelField seed="stage-4" cols={20} rows={10} shift={learned} className="fill-raised" />
-      <div className="relative grid gap-y-11 px-4 py-6 text-[14px] leading-[1.45] sm:px-8 md:h-[600px] md:grid-cols-[minmax(0,1fr)_132px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-x-9 lg:gap-x-16 md:items-center md:px-8 md:py-8 lg:px-14 lg:text-[15px]" aria-hidden>
-        <Wires hub={hub} cards={{ maya, dan, priya }} phone={phone} from={round.from} step={step} n={n} playing={playing} />
+      <div aria-hidden className="flex text-[14px] leading-[1.45] lg:h-[600px]">
+        <Sidebar />
+        <div ref={main} className="relative flex min-w-0 flex-1 flex-col gap-3 bg-pane p-3 sm:p-4 xl:border-l xl:border-line">
+          <div className="flex h-8 items-center justify-between px-1">
+            <span className="font-display text-[17px] font-medium">Agents</span>
+            <span className="text-fg-3">
+              {small ? 2 : 3} working now
+            </span>
+          </div>
 
-        <Session {...session("maya")} cardRef={maya} className="h-[236px] md:h-[400px]" />
-
-        <div ref={hub} className="relative z-10 mx-auto flex items-center gap-4 rounded-xl bg-purple py-2.5 pl-3 pr-5 text-white md:size-[132px] md:flex-col md:justify-center md:gap-2 md:p-0">
-          <span key={step === LEARN ? `learn-${cycle}` : "rest"} className={step === LEARN ? "pulse-once" : ""}>
-            <Logo size={56} />
-          </span>
-          <span className="flex gap-1 text-[14px] font-medium">
-            <span className="inline-block overflow-hidden tabular-nums">
-              <span key={learned} className={`inline-block ${n > STILL ? "swap" : ""}`}>
-                {118 + learned}
+          <div ref={bar} className="flex h-14 shrink-0 items-center gap-3 rounded-lg bg-purple pl-3 pr-4 text-white">
+            <span key={step === LEARN ? `learn-${cycle}` : "rest"} className={step === LEARN && moving ? "pulse-once" : ""}>
+              <Logo size={30} />
+            </span>
+            <span className="min-w-0 flex-1 overflow-hidden">
+              <span key={learned} className={`block truncate font-medium ${moving ? "swap" : ""}`}>
+                {knows ? round.fact : before.fact}
               </span>
             </span>
-            decisions
-          </span>
-        </div>
+            <span className="hidden shrink-0 items-baseline gap-1.5 min-[420px]:flex">
+              <span className="overflow-hidden tabular-nums">
+                <span key={learned} className={`inline-block ${moving ? "swap" : ""}`}>
+                  {118 + learned}
+                </span>
+              </span>
+              decisions
+            </span>
+          </div>
 
-        <div className="grid gap-6 md:h-full md:min-h-0 md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Session {...session("dan")} cardRef={dan} className="h-[236px] md:h-auto" />
-          <Session {...session("priya")} cardRef={priya} className="hidden md:flex" />
+          <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <Session {...session("maya")} boxRef={maya} className="flex" />
+            <Session {...session("dan")} boxRef={dan} className="flex" />
+            <Session {...session("priya")} boxRef={priya} className="hidden lg:flex" />
+          </div>
+
+          {playing && moving && spots && step === SAVE && <Carried key={n} fact={round.fact} from={spots[round.from]} to={spots.bar} />}
+          {playing && moving && spots && step === SHARE && others.map((p) => <Carried key={`${n}-${p}`} fact={round.fact} from={spots.bar} to={spots[p]} />)}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* What is in the air */
+
+interface Spot {
+  x: number;
+  y: number;
+  w: number;
+}
+type Spots = Record<Person | "bar", Spot>;
+
+/** Where a decision leaves and lands, measured from the window itself: the newest line of each session, and the brain. */
+function useSpots(main: RefObject<HTMLDivElement | null>, bar: RefObject<HTMLDivElement | null>, boxes: Record<Person, RefObject<HTMLDivElement | null>>): Spots | null {
+  const [spots, setSpots] = useState<Spots | null>(null);
+  const { maya, dan, priya } = boxes;
+  const measure = useCallback(() => {
+    const m = main.current?.getBoundingClientRect();
+    const b = bar.current?.getBoundingClientRect();
+    if (!m || !b) return;
+    const spot = (r: RefObject<HTMLDivElement | null>): Spot => {
+      const c = r.current?.getBoundingClientRect();
+      return c?.width ? { x: c.left - m.left, y: c.top - m.top - SLOT, w: c.width } : { x: 0, y: 0, w: 0 };
+    };
+    setSpots({ maya: spot(maya), dan: spot(dan), priya: spot(priya), bar: { x: b.left - m.left + 4, y: b.top - m.top + (b.height - LINE) / 2, w: 0 } });
+  }, [main, bar, maya, dan, priya]);
+  useIsoLayoutEffect(() => {
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (main.current) ro.observe(main.current);
+    return () => ro.disconnect();
+  }, [measure, main]);
+  return spots;
+}
+
+function Carried({ fact, from, to }: { fact: string; from: Spot; to: Spot }) {
+  const style = { "--x0": `${from.x}px`, "--x1": `${to.x}px`, "--y0": `${from.y}px`, "--y1": `${to.y}px`, width: from.w || to.w } as CSSProperties;
+  return (
+    <div className="carry-x pointer-events-none absolute left-0 top-0 z-20" style={style}>
+      <div className="carry-y">
+        <FactLine className="shadow-float ring-1 ring-purple-mid">{fact}</FactLine>
+      </div>
+    </div>
+  );
+}
+
+function FactLine({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`flex items-center gap-2.5 rounded-lg bg-purple-deep px-2.5 text-white ${className}`} style={{ height: LINE }}>
+      <BrainMark className="bg-white! text-purple!" />
+      <span className="truncate">{children}</span>
+    </div>
+  );
+}
+
+/* The window */
+
+const ICONS: Array<[string, string]> = [
+  ["Team", "M2.5 13.5h11M4 10.5 7 7l2.5 2L13 4.5"],
+  ["Board", "M2.5 3h3v10h-3zM6.5 3h3v6.5h-3zM10.5 3h3v8h-3z"],
+  ["Ask", "M2.5 3.5h11v7.5h-6L4.5 13.5V11h-2z"],
+  ["Library", "M8 4.5C6.5 3.2 4.5 3 2.5 3v9c2 0 4 .2 5.5 1.5M8 4.5C9.5 3.2 11.5 3 13.5 3v9c-2 0-4 .2-5.5 1.5zM8 4.5v9"],
+  ["Agents", "M8.5 2 3.5 9H8l-.5 5 5-7H8z"],
+];
+
+function Sidebar() {
+  return (
+    <div className="hidden w-[200px] shrink-0 flex-col px-2.5 pb-4 text-[14px] text-fg-2 xl:flex">
+      <div className="flex h-11 items-center gap-2 px-2">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="size-2.5 rounded-full bg-active" />
+        ))}
+      </div>
+      <div className="flex items-center gap-2.5 px-2 pb-4 pt-1 font-medium text-fg">
+        <Logo size={22} />
+        Unicorn Brain
+      </div>
+      {ICONS.map(([name, d]) => (
+        <span key={name} className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 ${name === "Agents" ? "bg-raised text-fg" : ""}`}>
+          <svg viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.25} strokeLinejoin="round" strokeLinecap="round">
+            <path d={d} />
+          </svg>
+          {name}
+        </span>
+      ))}
+      <span className="mt-auto flex items-center gap-2.5 px-2">
+        <PixelAgent id="maya" size={20} />
+        Maya
+      </span>
     </div>
   );
 }
@@ -128,7 +243,7 @@ function Session({
   step,
   moving,
   playing,
-  cardRef,
+  boxRef,
   className,
 }: {
   who: Person;
@@ -137,25 +252,25 @@ function Session({
   step: number;
   moving: boolean;
   playing: boolean;
-  cardRef: RefObject<HTMLDivElement | null>;
+  boxRef: RefObject<HTMLDivElement | null>;
   className: string;
 }) {
   const now = rounds[cycle % rounds.length];
   const mine = now.from === who;
-  const others = (Object.keys(PEOPLE) as Person[]).filter((p) => p !== now.from);
-  const acts = others.indexOf(who) === 0 ? ACT : ACT_2;
-  const working = mine ? step === SAVE : step === LAND || step === acts || (step === ACT && acts === ACT_2);
+  const acts = ALL.filter((p) => p !== now.from).indexOf(who) === 0 ? ACT : ACT_2;
+  const working = mine ? step === SAVE || step === LEARN : step === LAND || step === acts || (step === ACT && acts === ACT_2);
 
   const lines: ReactNode[] = [];
-  for (let c = cycle - 2; c <= cycle; c++) {
+  for (let c = cycle - 3; c <= cycle; c++) {
     const r = rounds[((c % rounds.length) + rounds.length) % rounds.length];
     const past = c < cycle;
     const at = (s: number) => past || step >= s;
     // Lines of this round arrive; lines that were there when the page opened just are.
+    const fresh = moving && c > 2;
     const line = (key: string, node: ReactNode) => (
-      <div key={`${c}-${key}`} className={`${moving && c > 2 ? "unfold" : "grid"} w-full transition-opacity duration-500 ${past ? "opacity-45" : ""}`}>
+      <div key={`${c}-${key}`} className={`${fresh ? "unfold" : "grid"} w-full transition-opacity duration-500 ${past ? "opacity-45" : ""}`}>
         <div className="min-h-0 overflow-hidden">
-          <div className="pt-2.5">{node}</div>
+          <div className="pt-3">{node}</div>
         </div>
       </div>
     );
@@ -172,23 +287,15 @@ function Session({
           ),
         );
     } else {
-      if (at(LAND))
-        lines.push(
-          line(
-            "fact",
-            <span className="flex gap-2.5 rounded-lg bg-purple-deep px-2.5 py-2 text-white">
-              <BrainMark className="bg-white! text-purple!" />
-              <span>{r.fact}</span>
-            </span>,
-          ),
-        );
-      const order = (Object.keys(PEOPLE) as Person[]).filter((p) => p !== r.from).indexOf(who);
+      // Its place is made while it is still on its way; it takes over from the one in the air when that arrives.
+      if (at(fresh ? SHARE : LAND)) lines.push(line("fact", <FactLine className={at(LAND) ? "" : "invisible"}>{r.fact}</FactLine>));
+      const order = ALL.filter((p) => p !== r.from).indexOf(who);
       if (at(order === 0 ? ACT : ACT_2))
         lines.push(
           line(
             "did",
-            <p className="text-fg">
-              <Streamed text={r.does[who] ?? ""} animate={moving && c > 2} />
+            <p className="min-h-10 text-fg">
+              <Streamed text={r.does[who] ?? ""} animate={fresh} />
             </p>,
           ),
         );
@@ -196,119 +303,18 @@ function Session({
   }
 
   return (
-    <div ref={cardRef} className={`relative z-10 flex flex-col overflow-hidden rounded-lg border border-line bg-canvas ${className}`}>
-      <div className="flex h-12 shrink-0 items-center border-b border-line px-4">
+    <div className={`h-[212px] min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-canvas md:h-[300px] lg:h-auto ${className}`}>
+      <div className="flex h-12 shrink-0 items-center border-b border-line px-3.5">
         <Who id={who} {...PEOPLE[who]} running={playing && working} />
       </div>
       {/* Newest at the bottom. A line that no longer fits whole wraps into a second column, out of sight. */}
-      <div className="mx-4 flex min-h-0 flex-1 flex-col-reverse flex-wrap content-start overflow-hidden">{lines.reverse()}</div>
+      <div className="mx-3 flex min-h-0 flex-1 flex-col-reverse flex-wrap content-start overflow-hidden">{lines.reverse()}</div>
       <div className="p-3 pt-3.5">
-        <div className="flex h-10 items-center overflow-hidden whitespace-nowrap rounded-lg bg-raised px-3">
-          {mine && step === TYPE && playing ? <Typed key={cycle} text={now.says} /> : <span className="text-fg-3">{mine && step === TYPE ? <Caret /> : "Message"}</span>}
+        <div ref={boxRef} className="flex h-10 items-center justify-end overflow-hidden whitespace-nowrap rounded-lg bg-raised px-3">
+          {/* Text too long for the box shows its end, as a real one does. */}
+          <div className="min-w-full shrink-0">{mine && step === TYPE && playing ? <Typed key={cycle} text={now.says} /> : <span className="text-fg-3">{mine && step === TYPE ? <Caret /> : "Message"}</span>}</div>
         </div>
       </div>
     </div>
-  );
-}
-
-/* Wires */
-
-interface Wire {
-  who: Person;
-  d: string;
-  /** The ends: at the session, then at the brain. */
-  ends: [[number, number], [number, number]];
-}
-
-function Wires({
-  hub,
-  cards,
-  phone,
-  from,
-  step,
-  n,
-  playing,
-}: {
-  hub: RefObject<HTMLDivElement | null>;
-  cards: Record<Person, RefObject<HTMLDivElement | null>>;
-  phone: boolean;
-  from: Person;
-  step: number;
-  n: number;
-  playing: boolean;
-}) {
-  const svg = useRef<SVGSVGElement>(null);
-  const [wires, setWires] = useState<Wire[]>([]);
-  const { maya, dan, priya } = cards;
-
-  const measure = useCallback(() => {
-    const box = svg.current?.getBoundingClientRect();
-    const h = hub.current?.getBoundingClientRect();
-    if (!box || !h) return;
-    const next: Wire[] = [];
-    for (const [who, ref] of [["maya", maya], ["dan", dan], ["priya", priya]] as const) {
-      const c = ref.current?.getBoundingClientRect();
-      if (!c?.width) continue;
-      let a: [number, number];
-      let b: [number, number];
-      if (phone) {
-        const x = Math.round(h.left + h.width / 2 - box.left);
-        const above = c.top < h.top;
-        a = [x, Math.round((above ? c.bottom : c.top) - box.top)];
-        b = [x, Math.round((above ? h.top : h.bottom) - box.top)];
-      } else {
-        const left = c.left < h.left;
-        a = [Math.round((left ? c.right : c.left) - box.left), Math.round(c.top + c.height / 2 - box.top)];
-        b = [Math.round((left ? h.left : h.right) - box.left), Math.round(h.top + h.height / 2 - box.top)];
-      }
-      next.push({ who, d: phone ? `M${a[0]} ${a[1]}V${b[1]}` : elbow(a, b), ends: [a, b] });
-    }
-    setWires(next);
-  }, [hub, maya, dan, priya, phone]);
-
-  useIsoLayoutEffect(() => {
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (svg.current) ro.observe(svg.current);
-    return () => ro.disconnect();
-  }, [measure]);
-
-  return (
-    <svg ref={svg} className="pointer-events-none absolute inset-0 z-20 size-full" fill="none" aria-hidden>
-      {wires.map(({ who, d, ends }) => {
-        const sends = who === from;
-        const lit = playing && (sends ? step === SAVE : step === SHARE);
-        // The session's end lights when something leaves it or lands in it; the brain's end while it learns.
-        const far = sends ? step === SEND || step === SAVE : step === LAND;
-        const near = sends ? step === LEARN : step === SHARE;
-        return (
-          <g key={who}>
-            <path d={d} className="stroke-active" strokeWidth={2} />
-            {lit && (
-              <path
-                key={n}
-                d={d}
-                pathLength={1}
-                className="signal stroke-purple-mid"
-                strokeWidth={3}
-                style={sends ? undefined : { animationDirection: "reverse" }}
-              />
-            )}
-            {ends.map(([x, y], i) => (
-              <rect
-                key={i}
-                x={x - 5}
-                y={y - 5}
-                width={10}
-                height={10}
-                rx={2}
-                strokeWidth={2}
-                className={`stroke-purple-mid transition-[fill] duration-200 ${playing && (i === 0 ? far : near) ? "fill-purple-light" : "fill-canvas"}`}
-              />
-            ))}
-          </g>
-        );
-      })}
-    </svg>
   );
 }

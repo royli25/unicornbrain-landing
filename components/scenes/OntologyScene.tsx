@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Landscape } from "../Landscape";
 import { Logo } from "../Logo";
 import { PixelAgent } from "../PixelAgent";
-import { BrainMark, elbow, Glyph, Said, Streamed, Typed, type GlyphName } from "./parts";
+import { BrainMark, Check, elbow, Glyph, Said, Streamed, Typed, type GlyphName } from "./parts";
 import { useScene } from "./useScene";
 
 /*
@@ -88,12 +89,13 @@ const KINDS: Array<{ kind: Kind; name: string; text: string }> = [
 
 const GLYPH: Record<Exclude<Kind, "person" | "decision">, GlyphName> = { customer: "customer", project: "project", task: "task" };
 
-const SEND = 1;
-const WALK = 2; // then 3 and 4: one thing on the path at each step
-const ANSWER = 5;
-const SOURCE = 6;
-const OUT = 7;
-const DURATIONS = [2000, 500, 700, 700, 800, 1700, 4600, 450];
+const ASK = 1;
+const SEND = 2;
+const WALK = 3; // then 4 and 5: one thing on the path at each step
+const ANSWER = 6;
+const SOURCE = 7;
+const OUT = 8;
+const DURATIONS = [1100, 1900, 500, 750, 750, 850, 1700, 4600, 450];
 
 const COLS = [0.14, 0.5, 0.86];
 const ROW = 108;
@@ -121,76 +123,84 @@ export function OntologyScene() {
   const lit = round.path.slice(0, walked) as Id[];
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-pane">
-      <div ref={ref} aria-hidden className="grid grid-cols-[minmax(0,1fr)] text-[14px] leading-[1.45] xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="hidden px-6 py-10 md:block lg:px-10">
-          <Map lit={lit} picked={picked} />
-        </div>
+    <div>
+      <div ref={ref} aria-hidden className="relative isolate overflow-hidden rounded-lg text-[14px] leading-[1.45]">
+        <Landscape layers={[["loose", "bottom"], ["hills", "bottom"]]} />
+        <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_368px]">
+          <div className="hidden px-6 pb-4 pt-10 md:block lg:px-8 xl:py-14">
+            <Growing>{(grown) => <Map lit={lit} picked={picked} grown={grown} />}</Growing>
+          </div>
 
-        <div className="flex border-line p-4 sm:p-6 md:border-t xl:border-l xl:border-t-0">
-          <div className="flex h-[520px] w-full flex-col rounded-lg border border-line bg-canvas p-4 md:h-[300px] xl:h-full">
-            <div key={cycle} className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity duration-300 ${step === OUT ? "opacity-0" : ""}`}>
-              {step >= SEND && (
-                <div className="flex justify-end">
-                  <Said className="enter">{round.q}</Said>
-                </div>
-              )}
-              {step >= WALK && (
-                <div className="md:hidden">
-                  <Path path={round.path} walked={walked || 3} />
-                </div>
-              )}
-              {step >= WALK && step < ANSWER && (
-                <div className="hidden h-6 items-center gap-3 text-fg-2 md:flex">
-                  <PixelAgent id="brain" size={24} running={playing} />
-                  <span key={step} className="swap">
-                    Checking {item(round.path[step - WALK]).label}
-                  </span>
-                </div>
-              )}
-              {step >= ANSWER && (
-                <div className="flex gap-3">
-                  <PixelAgent id="brain" size={24} running={playing && step === ANSWER} />
-                  <div className="min-w-0 flex-1">
-                    <p>
-                      <Streamed animate={playing} text={round.a} ms={55} />
-                    </p>
-                    {step >= SOURCE && (
-                      <div className="enter mt-3 flex items-center gap-2.5 rounded-md bg-raised px-2.5 py-2">
-                        <BrainMark />
-                        <span className="min-w-0 flex-1 truncate">{round.from}</span>
-                        <span className="whitespace-nowrap text-fg-3">
-                          {round.who}
-                          <span className="hidden sm:inline">, {round.when}</span>
-                        </span>
-                      </div>
-                    )}
+          <div className="flex p-4 sm:p-6 xl:items-center xl:py-14 xl:pl-2 xl:pr-8">
+            <div className="flex h-[500px] w-full flex-col rounded-xl border border-line-strong bg-canvas p-4 shadow-float md:h-[280px] xl:h-[400px]">
+              <div key={cycle} className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity duration-300 ${step === OUT ? "opacity-0" : ""}`}>
+                {step >= SEND && (
+                  <div className="flex justify-end">
+                    <Said className="enter">{round.q}</Said>
                   </div>
-                </div>
-              )}
-            </div>
-            <div className="mt-3 flex h-10 shrink-0 items-center overflow-hidden whitespace-nowrap rounded-md bg-raised px-3">
-              {step < SEND && playing ? <Typed key={cycle} text={round.q} /> : <span className="text-fg-3">Ask anything</span>}
+                )}
+                {step >= WALK && (
+                  <div className="md:hidden">
+                    <Path path={round.path} walked={walked || 3} />
+                  </div>
+                )}
+                {step >= WALK && step < ANSWER && (
+                  <div className="hidden flex-col gap-2.5 md:flex">
+                    {round.path.slice(0, walked).map((id, i) => {
+                      const now = i === walked - 1;
+                      return (
+                        <div key={id} className={`enter flex h-6 items-center gap-3 transition-colors duration-300 ${now ? "text-fg" : "text-fg-3"}`}>
+                          {now ? <PixelAgent id="brain" size={20} running={playing} /> : <Check className="mx-0.5 text-purple-mid" />}
+                          {item(id).label}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {step >= ANSWER && (
+                  <div className="flex gap-3">
+                    <PixelAgent id="brain" size={24} running={playing && step === ANSWER} />
+                    <div className="min-w-0 flex-1">
+                      <p>
+                        <Streamed animate={playing} text={round.a} ms={55} />
+                      </p>
+                      {step >= SOURCE && (
+                        <div className="enter -ml-9 mt-4 flex items-center gap-2.5 rounded-lg bg-raised px-3 py-2.5">
+                          <BrainMark />
+                          <span className="min-w-0 flex-1 truncate">{round.from}</span>
+                          <span className="whitespace-nowrap text-fg-3">
+                            {round.who}
+                            <span className="hidden sm:inline">, {round.when}</span>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="mt-3 flex h-10 shrink-0 items-center overflow-hidden whitespace-nowrap rounded-lg bg-raised px-3">
+                {step === ASK && playing ? <Typed key={cycle} text={round.q} /> : <span className="text-fg-3">Ask anything</span>}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <dl className="grid gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
+      <dl className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-0">
         {KINDS.map(({ kind, name, text }) => (
           <div
             key={kind}
             onPointerEnter={() => setPicked(kind)}
             onPointerLeave={() => setPicked(null)}
-            className="bg-pane p-5 transition-colors duration-150 ease-out last:sm:col-span-2 hover:bg-raised lg:p-6 last:lg:col-span-1"
+            className="group border-line lg:border-l lg:px-6 lg:py-1 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0"
           >
-            <dt className="flex items-center gap-2.5 font-display text-[18px] font-medium">
+            <dt className="flex items-center gap-2.5 font-display text-[18px] font-medium transition-colors duration-150 ease-out group-hover:text-purple-light">
               <span className="text-purple-mid">
                 <KindMark kind={kind} size={18} />
               </span>
               {name}
             </dt>
-            <dd className="mt-2 text-[15px] leading-normal text-fg-2">{text}</dd>
+            <dd className="mt-1.5 text-[15px] leading-normal text-fg-2">{text}</dd>
           </div>
         ))}
       </dl>
@@ -198,12 +208,34 @@ export function OntologyScene() {
   );
 }
 
+/** The first time the map is scrolled to, it grows from its left edge. After that it is simply there. */
+function Growing({ children }: { children: (grown: boolean) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [grown, setGrown] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches || el.getBoundingClientRect().top < window.innerHeight) return;
+    setGrown(false);
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        setGrown(true);
+        io.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={ref}>{children(grown)}</div>;
+}
+
 function Chip({ id, on, faded = false, children }: { id: Id; on: boolean; faded?: boolean; children?: ReactNode }) {
   const { kind, label, replaced } = item(id);
   return (
     <span
-      className={`flex h-11 w-full items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-lg border px-3 md:gap-1.5 md:px-2 transition-[background-color,border-color,color] duration-300 ease-out lg:gap-2.5 lg:px-3 ${
-        on ? "border-purple-mid bg-purple text-white" : `border-line bg-canvas ${replaced ? "text-fg-3" : "text-fg"}`
+      className={`flex h-12 w-full items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-lg border px-3 shadow-float md:gap-1.5 md:px-2 transition-[background-color,border-color,color] duration-300 ease-out lg:gap-2.5 lg:px-3 ${
+        on ? "border-purple-light bg-purple text-white" : `border-line-strong bg-canvas ${replaced ? "text-fg-3" : "text-fg"}`
       }`}
     >
       {kind === "person" && on ? (
@@ -221,7 +253,7 @@ function Chip({ id, on, faded = false, children }: { id: Id; on: boolean; faded?
   );
 }
 
-function Map({ lit, picked }: { lit: Id[]; picked: Kind | null }) {
+function Map({ lit, picked, grown }: { lit: Id[]; picked: Kind | null; grown: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const measure = useCallback(() => setWidth(box.current?.clientWidth ?? 0), []);
@@ -232,10 +264,21 @@ function Map({ lit, picked }: { lit: Id[]; picked: Kind | null }) {
     return () => ro.disconnect();
   }, [measure]);
 
+  /** When a column, and the links that reach it, take their turn to grow. */
+  const turn = (column: number, row = 0) => (grown ? column * 420 + row * 70 : 0);
+
   const spot = (id: Id): [number, number] => {
     const [c, r] = item(id).at;
     return [Math.round(COLS[c] * width), TOP + r * ROW];
   };
+
+  // The labels change colour later on, and must not wait for their turn then.
+  const [late, setLate] = useState(true);
+  useEffect(() => {
+    if (!grown) return setLate(true);
+    const t = setTimeout(() => setLate(false), 2200);
+    return () => clearTimeout(t);
+  }, [grown]);
 
   return (
     <div ref={box} className="relative text-[13px] lg:text-[14px]" style={{ height: HEIGHT }}>
@@ -248,11 +291,19 @@ function Map({ lit, picked }: { lit: Id[]; picked: Kind | null }) {
             const d = elbow(spot(a), spot(b));
             return (
               <g key={`${a}-${b}`}>
-                <path d={d} className="stroke-active" strokeWidth={1.5} />
                 <path
                   d={d}
                   pathLength={1}
-                  className={`stroke-purple-mid ${on ? "transition-[stroke-dashoffset] duration-500 ease-in-out" : "transition-opacity duration-300"}`}
+                  className="stroke-purple-light/60 transition-[stroke-dashoffset] duration-600 ease-in-out"
+                  strokeWidth={1.5}
+                  strokeDasharray="1 1"
+                  strokeDashoffset={grown ? 0 : 1}
+                  style={{ transitionDelay: `${turn(item(a).at[0], item(a).at[1]) + 160}ms` }}
+                />
+                <path
+                  d={d}
+                  pathLength={1}
+                  className={`stroke-white ${on ? "transition-[stroke-dashoffset] duration-500 ease-in-out" : "transition-opacity duration-300"}`}
                   strokeWidth={2}
                   strokeDasharray="1 1"
                   // Runs the way the question is followed, whichever way round the link is stored.
@@ -275,8 +326,8 @@ function Map({ lit, picked }: { lit: Id[]; picked: Kind | null }) {
           return (
             <span
               key={`${a}-${b}`}
-              className={`absolute whitespace-nowrap bg-pane px-1 text-[12px] leading-5 lg:px-1.5 lg:text-[13px] transition-colors duration-300 ${on ? "text-purple-light" : "text-fg-3"}`}
-              style={{ left: x, top: (y1 + y2) / 2, transform: "translate(-50%, -50%)" }}
+              className={`absolute whitespace-nowrap rounded-[5px] px-1.5 text-[12px] leading-[22px] transition-[background-color,color,opacity] duration-300 lg:text-[13px] ${on ? "bg-white text-night" : "bg-night text-purple-light"} ${grown ? "" : "opacity-0"}`}
+              style={{ left: x, top: (y1 + y2) / 2, transform: "translate(-50%, -50%)", transitionDelay: late ? `${turn(item(a).at[0], item(a).at[1]) + 420}ms` : undefined }}
             >
               {says}
             </span>
@@ -291,7 +342,12 @@ function Map({ lit, picked }: { lit: Id[]; picked: Kind | null }) {
             className="absolute w-[174px] lg:w-[198px] 2xl:w-[212px]"
             style={{ left: `${COLS[at[0]] * 100}%`, top: TOP + at[1] * ROW, transform: "translate(-50%, -50%)" }}
           >
-            <Chip id={id} on={picked ? picked === kind : lit.includes(id)} faded={picked !== null && picked !== kind} />
+            <div
+              className={`transition-[opacity,transform] duration-500 ease-out ${grown ? "" : "scale-95 opacity-0"}`}
+              style={{ transitionDelay: `${turn(at[0], at[1])}ms` }}
+            >
+              <Chip id={id} on={picked ? picked === kind : lit.includes(id)} faded={picked !== null && picked !== kind} />
+            </div>
           </div>
         );
       })}
