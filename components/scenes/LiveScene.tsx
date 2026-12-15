@@ -22,7 +22,7 @@ export function LiveScene() {
       {SESSIONS.map(({ who, id, does }, i) => {
         const turns = Math.floor((n + DURATIONS.length - ORDER.indexOf(i) - 1) / DURATIONS.length);
         return (
-          <div key={id} className="flex min-h-0 flex-1 items-center gap-3.5 rounded-xl bg-canvas px-4">
+          <div key={id} className="flex min-h-0 flex-1 items-center gap-3.5 rounded-lg border border-line bg-canvas px-4">
             <PixelAgent id={id} size={30} running={playing} />
             <div className="min-w-0 flex-1 leading-snug">
               <div className="font-medium">{who}</div>

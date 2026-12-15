@@ -22,8 +22,8 @@ const DURATIONS = [700, 420, 420, 900, 1300, 500, 1600, 2800, 380];
 export function CatchUpScene() {
   const { ref, step, cycle, playing } = useScene(DURATIONS, 7);
   return (
-    <div ref={ref} aria-hidden className={`transition-opacity duration-300 ${step === OUT ? "opacity-0" : ""}`}>
-      <div key={cycle} className="flex h-[340px] flex-col rounded-xl bg-canvas p-4 md:h-[320px]">
+    <div ref={ref} aria-hidden className={`mx-auto max-w-[520px] transition-opacity duration-300 ${step === OUT ? "opacity-0" : ""}`}>
+      <div key={cycle} className="flex h-[360px] flex-col rounded-lg border border-line bg-canvas p-4">
         <div className="flex flex-col gap-1.5">
           {FACTS.map(([fact, who], i) => (
             <div key={fact} className="h-9">

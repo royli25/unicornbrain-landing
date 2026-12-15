@@ -75,3 +75,29 @@ export function Check({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** A line that only turns at right angles, with soft corners: along x, then y, then x again. */
+export function elbow([x1, y1]: [number, number], [x2, y2]: [number, number]): string {
+  if (Math.abs(y1 - y2) < 2) return `M${x1} ${y1}H${x2}`;
+  const mid = Math.round((x1 + x2) / 2);
+  const r = Math.min(14, Math.abs(y2 - y1) / 2, Math.abs(x2 - x1) / 2);
+  const sx = Math.sign(x2 - x1);
+  const sy = Math.sign(y2 - y1);
+  return `M${x1} ${y1}H${mid - sx * r}Q${mid} ${y1} ${mid} ${y1 + sy * r}V${y2 - sy * r}Q${mid} ${y2} ${mid + sx * r} ${y2}H${x2}`;
+}
+
+/* Small pictures on the same five-by-five grid as the agents' faces. */
+const GLYPHS = {
+  customer: ["01110", "11011", "11111", "11011", "11011"],
+  project: ["11100", "11100", "00000", "01111", "01111"],
+  task: ["00001", "00011", "10110", "11100", "01000"],
+};
+export type GlyphName = keyof typeof GLYPHS;
+
+export function Glyph({ name, size = 16 }: { name: GlyphName; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 5 5" shapeRendering="crispEdges" className="shrink-0" fill="currentColor" aria-hidden>
+      {GLYPHS[name].flatMap((row, y) => [...row].map((c, x) => c === "1" && <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} />))}
+    </svg>
+  );
+}

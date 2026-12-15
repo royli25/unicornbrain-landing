@@ -26,7 +26,7 @@ export function CaptureScene() {
   return (
     <div ref={ref} aria-hidden>
       <div key={cycle} className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-11">
-        <div className="relative z-10 flex h-[260px] flex-col rounded-xl bg-canvas p-4 md:h-[320px]">
+        <div className="relative z-10 flex h-[260px] flex-col rounded-lg border border-line bg-canvas p-4 md:h-[360px]">
           <div className={`flex flex-1 flex-col gap-3 transition-opacity duration-300 ${step === OUT ? "opacity-0" : ""}`}>
             <div className="flex justify-end">
               <Said className="enter">Postgres or SQLite for billing?</Said>
@@ -55,11 +55,11 @@ export function CaptureScene() {
           <div className="hidden h-10 shrink-0 items-center rounded-lg bg-raised px-3 text-fg-3 md:flex">Message</div>
         </div>
 
-        <div className="flex h-[292px] flex-col md:h-[320px]">
+        <div className="flex h-[292px] flex-col md:h-[360px]">
           {at(RECORD) && (
             <div className={`${step === OUT ? "opacity-0" : ""} unfold shrink-0 transition-opacity duration-300`}>
               <div className="min-h-0 overflow-hidden">
-                <div className="mb-2 flex h-[188px] flex-col rounded-xl bg-active p-4 md:h-[208px]">
+                <div className="mb-2 flex h-[188px] flex-col rounded-lg bg-active p-4 md:h-[208px]">
                   <BrainMark />
                   <div className="mt-3.5 font-display text-[22px] font-medium leading-tight">Billing runs on Postgres</div>
                   <p className="mt-2 text-fg-2">{at(WHY) && <Streamed animate={playing} ms={35} text="SQLite locks when two jobs write at once. Billing runs four." />}</p>
@@ -76,7 +76,7 @@ export function CaptureScene() {
           )}
           <div className="flex flex-col gap-2">
             {EARLIER.map((e) => (
-              <div key={e} className="flex h-12 items-center gap-2.5 rounded-xl bg-raised px-4 text-fg-2">
+              <div key={e} className="flex h-12 items-center gap-2.5 rounded-lg bg-raised px-4 text-fg-2">
                 <BrainMark className="bg-active!" />
                 <span className="truncate">{e}</span>
               </div>

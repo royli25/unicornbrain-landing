@@ -24,8 +24,8 @@ export function ReplaceScene() {
   const { ref, step, cycle, playing } = useScene(DURATIONS, STILL, { rewind: false });
   const told = step >= REPLY ? cycle : cycle - 1;
   return (
-    <div ref={ref} aria-hidden>
-      <div className="flex h-[300px] flex-col overflow-hidden md:h-[320px]">
+    <div ref={ref} aria-hidden className="mx-auto max-w-[520px]">
+      <div className="flex h-[324px] flex-col overflow-hidden">
         <div className="relative h-[232px]">
           {[3, 2, 1, 0].map((depth) => {
             const k = cycle - depth;
@@ -35,7 +35,7 @@ export function ReplaceScene() {
                 className="absolute inset-x-0 top-0 origin-top transition-[transform,opacity] duration-700 ease-in-out"
                 style={DEPTH[depth]}
               >
-                <div className={`${depth === 0 && playing ? "enter" : ""} flex h-[108px] flex-col justify-between rounded-xl px-4 py-3.5 transition-colors duration-500 ${TONE[depth]}`}>
+                <div className={`${depth === 0 && playing ? "enter" : ""} flex h-[108px] flex-col justify-between rounded-lg px-4 py-3.5 transition-colors duration-500 ${TONE[depth]}`}>
                   <span className="flex items-center gap-2.5">
                     <BrainMark className={depth === 0 ? "bg-white! text-purple!" : "bg-fg-3! text-canvas!"} />
                     {depth === 0 ? "Now" : "Replaced"}
@@ -51,7 +51,7 @@ export function ReplaceScene() {
             );
           })}
         </div>
-        <div className="mt-auto flex items-center gap-3 rounded-xl bg-canvas p-4">
+        <div className="mt-auto flex items-center gap-3 rounded-lg border border-line bg-canvas p-4">
           <PixelAgent id="maya" size={24} running={playing && step === 0} />
           <span className="text-fg-2">How long is a trial?</span>
           <span key={told} className="ml-auto whitespace-nowrap">

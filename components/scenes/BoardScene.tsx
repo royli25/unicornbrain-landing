@@ -46,7 +46,7 @@ export function BoardScene() {
       <div className="w-[600px] md:w-full">
         <div className="grid grid-cols-3 gap-3">
           {COLUMNS.map((c) => (
-            <div key={c} className="h-[272px] rounded-xl bg-canvas px-3.5 pt-3 font-medium">
+            <div key={c} className="h-[272px] rounded-lg border border-line bg-canvas px-3.5 pt-3 font-medium">
               {c}
             </div>
           ))}
@@ -65,7 +65,7 @@ export function BoardScene() {
                 className="absolute left-0 top-0 w-[calc((100%-24px)/3)] px-2 transition-[transform,opacity] duration-700 ease-in-out"
                 style={{ zIndex: (age === 4 && step === FINISH) || (age === 2 && step === PICK_UP) ? 1 : 0, transform: `translate(calc(${col} * (100% + 12px)), ${row * ROW}px)`, opacity: leaving ? 0 : 1 }}
               >
-                <div className={`flex h-[96px] flex-col rounded-lg bg-raised p-3 ${age === 0 && playing ? "enter" : ""}`}>
+                <div className={`flex h-[96px] flex-col rounded-md bg-raised p-3 ${age === 0 && playing ? "enter" : ""}`}>
                   <span className={`line-clamp-2 leading-snug transition-colors duration-500 ${col === 2 ? "text-fg-2" : ""}`}>{task.title}</span>
                   <span className="mt-auto flex h-5 items-center gap-2 text-[13px] text-fg-3">
                     {col === 0 && (

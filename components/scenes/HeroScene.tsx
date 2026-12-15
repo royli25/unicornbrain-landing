@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Logo } from "../Logo";
 import { PixelField } from "../PixelField";
-import { BrainMark, Caret, Said, Streamed, Typed, Who } from "./parts";
+import { BrainMark, Caret, elbow, Said, Streamed, Typed, Who } from "./parts";
 import { useScene } from "./useScene";
 
 /*
@@ -90,19 +90,19 @@ export function HeroScene() {
       ref={ref}
       role="img"
       aria-label="Maya decides something in her session. Unicorn Brain saves it, and Dan’s and Priya’s agents act on it right away."
-      className="relative isolate overflow-hidden rounded-2xl bg-purple"
+      className="relative isolate overflow-hidden rounded-xl border border-line bg-pane"
     >
-      <PixelField seed="stage-4" cols={20} rows={10} shift={learned} />
+      <PixelField seed="stage-4" cols={20} rows={10} shift={learned} className="fill-raised" />
       <div className="relative grid gap-y-11 px-4 py-6 text-[14px] leading-[1.45] sm:px-8 md:h-[600px] md:grid-cols-[minmax(0,1fr)_132px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-x-9 lg:gap-x-16 md:items-center md:px-8 md:py-8 lg:px-14 lg:text-[15px]" aria-hidden>
         <Wires hub={hub} cards={{ maya, dan, priya }} phone={phone} from={round.from} step={step} n={n} playing={playing} />
 
         <Session {...session("maya")} cardRef={maya} className="h-[236px] md:h-[400px]" />
 
-        <div ref={hub} className="relative z-10 mx-auto flex items-center gap-4 rounded-2xl bg-white py-2.5 pl-3 pr-5 text-purple md:size-[132px] md:flex-col md:justify-center md:gap-2 md:p-0">
+        <div ref={hub} className="relative z-10 mx-auto flex items-center gap-4 rounded-xl bg-purple py-2.5 pl-3 pr-5 text-white md:size-[132px] md:flex-col md:justify-center md:gap-2 md:p-0">
           <span key={step === LEARN ? `learn-${cycle}` : "rest"} className={step === LEARN ? "pulse-once" : ""}>
             <Logo size={56} />
           </span>
-          <span className="flex gap-1 text-[14px] font-medium text-canvas">
+          <span className="flex gap-1 text-[14px] font-medium">
             <span className="inline-block overflow-hidden tabular-nums">
               <span key={learned} className={`inline-block ${n > STILL ? "swap" : ""}`}>
                 {118 + learned}
@@ -196,8 +196,8 @@ function Session({
   }
 
   return (
-    <div ref={cardRef} className={`relative z-10 flex flex-col overflow-hidden rounded-xl bg-canvas ${className}`}>
-      <div className="flex h-12 shrink-0 items-center px-4">
+    <div ref={cardRef} className={`relative z-10 flex flex-col overflow-hidden rounded-lg border border-line bg-canvas ${className}`}>
+      <div className="flex h-12 shrink-0 items-center border-b border-line px-4">
         <Who id={who} {...PEOPLE[who]} running={playing && working} />
       </div>
       {/* Newest at the bottom. A line that no longer fits whole wraps into a second column, out of sight. */}
@@ -218,16 +218,6 @@ interface Wire {
   d: string;
   /** The ends: at the session, then at the brain. */
   ends: [[number, number], [number, number]];
-}
-
-/** A line that only turns at right angles, with soft corners: along x, then y, then x again. */
-function elbow([x1, y1]: [number, number], [x2, y2]: [number, number]): string {
-  if (Math.abs(y1 - y2) < 2) return `M${x1} ${y1}H${x2}`;
-  const mid = Math.round((x1 + x2) / 2);
-  const r = Math.min(14, Math.abs(y2 - y1) / 2, Math.abs(x2 - x1) / 2);
-  const sx = Math.sign(x2 - x1);
-  const sy = Math.sign(y2 - y1);
-  return `M${x1} ${y1}H${mid - sx * r}Q${mid} ${y1} ${mid} ${y1 + sy * r}V${y2 - sy * r}Q${mid} ${y2} ${mid + sx * r} ${y2}H${x2}`;
 }
 
 function Wires({
@@ -293,13 +283,13 @@ function Wires({
         const near = sends ? step === LEARN : step === SHARE;
         return (
           <g key={who}>
-            <path d={d} className="stroke-purple-mid" strokeWidth={2} />
+            <path d={d} className="stroke-active" strokeWidth={2} />
             {lit && (
               <path
                 key={n}
                 d={d}
                 pathLength={1}
-                className="signal stroke-white"
+                className="signal stroke-purple-mid"
                 strokeWidth={3}
                 style={sends ? undefined : { animationDirection: "reverse" }}
               />
@@ -313,7 +303,7 @@ function Wires({
                 height={10}
                 rx={2}
                 strokeWidth={2}
-                className={`stroke-white transition-[fill] duration-200 ${playing && (i === 0 ? far : near) ? "fill-white" : "fill-purple"}`}
+                className={`stroke-purple-mid transition-[fill] duration-200 ${playing && (i === 0 ? far : near) ? "fill-purple-light" : "fill-canvas"}`}
               />
             ))}
           </g>
